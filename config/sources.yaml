@@ -1,0 +1,25 @@
+sources:
+  - name: "Zenn (Trend)"
+    url: "https://zenn.dev/feed"
+    category: "AI"
+    priority: 0.8
+
+  - name: "Simon Willison's Weblog"
+    url: "https://simonwillison.net/atom/everything/"
+    category: "AI"
+    priority: 1.0
+
+  - name: "Latent Space (All)"
+    url: "https://latent.space/feeds/all.xml"
+    category: "AI"
+    priority: 1.0
+
+  - name: "Towards Data Science"
+    url: "https://towardsdatascience.com/feed"
+    category: "DS"
+    priority: 0.9
+
+  - name: "Statistical Modeling, Causal Inference, and Social Science"
+    url: "https://statmodeling.stat.columbia.edu/feed/"
+    category: "DS"
+    priority: 0.95
