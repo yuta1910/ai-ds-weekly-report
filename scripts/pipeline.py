@@ -197,7 +197,14 @@ def main() -> None:
     by_id = {c["id"]: c for c in candidates}
     selected_payload = [{**by_id[s["id"]], **s} for s in selected_items if s.get("id") in by_id]
     drafts = call_llm_json(model_strong, draft_prompt, {"selected": selected_payload})
-    draft_by_id = {d["id"]: d for d in drafts.get("items", [])}
+    if isinstance(drafts, dict):
+        draft_items = drafts.get("items", [])
+    elif isinstance(drafts, list):
+        draft_items = drafts
+    else:
+        draft_items = []
+    draft_by_id = {d["id"]: d for d in draft_items if isinstance(d, dict) and d.get("id")}
+
 
     written_ids: list[str] = []
     for s in selected_items:
