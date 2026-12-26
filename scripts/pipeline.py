@@ -43,30 +43,33 @@ def parse_published(entry: dict) -> dt.datetime | None:
 
 def call_llm_json(model: str, system_prompt: str, user_payload: dict) -> dict:
     api_key = os.environ["LLM_API_KEY"].strip()
-    raw_base = os.environ.get("LLM_BASE_URL", "").strip().rstrip("/")
-    if not raw_base:
-        raise RuntimeError("LLM_BASE_URL is empty")
+    model_name = model.strip().removeprefix("models/")
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
 
-    url = raw_base if raw_base.endswith("/chat/completions") else f"{raw_base}/chat/completions"
     body = {
-        "model": model.strip(),
-        "temperature": 0.1,
-        "response_format": {"type": "json_object"},
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": json.dumps(user_payload, ensure_ascii=False)},
+        "system_instruction": {"parts": [{"text": system_prompt}]},
+        "contents": [
+            {
+                "role": "user",
+                "parts": [{"text": json.dumps(user_payload, ensure_ascii=False)}],
+            }
         ],
+        "generationConfig": {
+            "temperature": 0.1,
+            "responseMimeType": "application/json",
+        },
     }
     with httpx.Client(timeout=90.0) as client:
         resp = client.post(
             url,
-            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
             json=body,
         )
         if resp.is_error:
-            raise RuntimeError(f"LLM HTTP {resp.status_code} at {url}: {resp.text[:400]}")
-        content = resp.json()["choices"][0]["message"]["content"]
-        return json.loads(content)
+            raise RuntimeError(f"Gemini HTTP {resp.status_code} at {url}: {resp.text[:400]}")
+        data = resp.json()
+        text = data["candidates"][0]["content"]["parts"][0]["text"]
+        return json.loads(text)
 
 
 
