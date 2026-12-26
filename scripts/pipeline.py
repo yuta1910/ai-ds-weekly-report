@@ -43,12 +43,11 @@ def parse_published(entry: dict) -> dt.datetime | None:
 
 def call_llm_json(model: str, system_prompt: str, user_payload: dict) -> dict:
     api_key = os.environ["LLM_API_KEY"].strip()
-    raw_base = os.environ.get("LLM_BASE_URL", "https://api.openai.com/v1").strip().rstrip("/")
-    if raw_base.endswith("/chat/completions"):
-        url = raw_base
-    else:
-        url = f"{raw_base}/chat/completions"
+    raw_base = os.environ.get("LLM_BASE_URL", "").strip().rstrip("/")
+    if not raw_base:
+        raise RuntimeError("LLM_BASE_URL is empty")
 
+    url = raw_base if raw_base.endswith("/chat/completions") else f"{raw_base}/chat/completions"
     body = {
         "model": model.strip(),
         "temperature": 0.1,
@@ -65,7 +64,7 @@ def call_llm_json(model: str, system_prompt: str, user_payload: dict) -> dict:
             json=body,
         )
         if resp.is_error:
-            raise RuntimeError(f"LLM HTTP {resp.status_code} at {url}: {resp.text[:500]}")
+            raise RuntimeError(f"LLM HTTP {resp.status_code} at {url}: {resp.text[:400]}")
         content = resp.json()["choices"][0]["message"]["content"]
         return json.loads(content)
 
