@@ -42,10 +42,15 @@ def parse_published(entry: dict) -> dt.datetime | None:
 
 
 def call_llm_json(model: str, system_prompt: str, user_payload: dict) -> dict:
-    api_key = os.environ["LLM_API_KEY"]
-    base_url = os.environ.get("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+    api_key = os.environ["LLM_API_KEY"].strip()
+    raw_base = os.environ.get("LLM_BASE_URL", "https://api.openai.com/v1").strip().rstrip("/")
+    if raw_base.endswith("/chat/completions"):
+        url = raw_base
+    else:
+        url = f"{raw_base}/chat/completions"
+
     body = {
-        "model": model,
+        "model": model.strip(),
         "temperature": 0.1,
         "response_format": {"type": "json_object"},
         "messages": [
@@ -55,13 +60,15 @@ def call_llm_json(model: str, system_prompt: str, user_payload: dict) -> dict:
     }
     with httpx.Client(timeout=90.0) as client:
         resp = client.post(
-            f"{base_url}/chat/completions",
+            url,
             headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
             json=body,
         )
-        resp.raise_for_status()
+        if resp.is_error:
+            raise RuntimeError(f"LLM HTTP {resp.status_code} at {url}: {resp.text[:500]}")
         content = resp.json()["choices"][0]["message"]["content"]
         return json.loads(content)
+
 
 
 def update_profiles_from_feedback(notion: NotionClient, model_strong: str, today_str: str) -> list[dict]:
